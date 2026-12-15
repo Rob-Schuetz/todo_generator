@@ -1,6 +1,6 @@
 ---
-name: daily-brief
-description: Run the user's daily morning brief: spending pace color, finance update, Todoist day, to-dos found in new texts and email, junk-mail sorting and report, and credit card sign-up deals; then apply their yes/no replies.
+name: "daily-brief"
+description: "Run the user's daily morning brief: spending pace color, finance update, Todoist day, to-dos found in new texts and email, junk-mail sorting and report, and credit card sign-up deals; then apply their yes/no replies."
 ---
 
 # Daily brief
@@ -22,11 +22,14 @@ Post one brief as your reply in this chat. Rob reads it on his phone and answers
   - `processed --ids ...`: messages you've read
   - `label --ids ... --junk|--keep`: sort candidates
   - `decide --id ... --yes|--no`: answer earlier proposals
+  - `decisions --json`: every answer Rob has given to a brief item (`todoist`, `done` or `not_selected`), with `reopen_when`
+  - `record < decisions.json`: save those answers; each item `{"kind": "todo|finance|card-deal", "title", "outcome", "detail", "reopen_when", "brief_date", "label", "key"?, "message_id"?, "message_date"?}`. Reuse the existing `key` when updating an item already recorded.
   - `unjunk --ids ... [--allow]`, `allow --sender ADDRESS_OR_@DOMAIN`
   These commands never touch the database or mail: the write commands leave a file in `data/actions/` that the collector applies on its next run, the next morning.
   If the folder doesn't exist yet, skip sections 4 and 5 without comment. If the last successful run is more than 26 hours old, say so in one line.
 - Keep state between days in `~/projects/todo_generator/data/briefs/` (create it if missing): `finance-YYYY-MM-DD.md` and `card_offers.json`.
 - Todoist is read and written only with the Todoist connector.
+- **Don't ask twice.** Run `decisions --json` before writing sections 2, 4 and 6, and leave out anything that matches a recorded item by meaning, not just by title, whatever its outcome. Bring one back only when there is newer communication about it (a message dated after its `message_date`) or its `reopen_when` is met, and then say in a few words what changed. If the same item is already an open Todoist task, leave it out too.
 
 ## 1. Spending (every day)
 
@@ -49,7 +52,7 @@ Run the personal-finance-advisor skill (records via finance-dashboard-records an
 - **Mondays:** the full monthly-review checklist and event triggers from the skill, saved as `finance-YYYY-MM-DD.md`.
 - Show only items that are new or changed since the last saved note (save a short note every day). Label them **F1**, **F2**... with the dollar impact, the trade-off and a date if one matters.
 - Present each as an option with its numbers for Rob to decide, not an instruction. Once per brief, in a short line: this is analysis, not advice from a licensed advisor; large moves are worth a fiduciary's or CPA's review.
-- Any BLLN sale or exercise item states the blackout window (Dec 10 until 2 days after Q4 earnings) and that he must hold no material non-public information.
+- Any BLLN sale or exercise item states the current blackout or open window from the trading calendar in `~/projects/spending_dashboard/data/financial-profile.md` (also read its recorded decisions) and that he must hold no material non-public information.
 - Never place a trade, move money or open an account. An approved F item becomes a Todoist task for Rob to do himself.
 
 ## 3. Today in Todoist
@@ -141,8 +144,9 @@ It writes `data/briefs/brief-YYYY-MM-DD.html` and `data/briefs/latest.html`. The
 
 ## Applying the reply
 
+- Record every item in that day's brief with `record`, right after his first reply: `todoist` for a yes, `done` for one he says is done, `not_selected` for a no and for every numbered, P, F or D item he didn't mention. If he picks one later in the chat, record it again with the new outcome; the latest answer wins. If he never replies that day, record nothing and the items stay pending. Item C and junk are not recorded.
 - Yes on any item: `add-tasks` in the project Rob named (look it up with `find-projects`; if he named none, use the Inbox and say so), with the title, any date he gave, labels `auto` plus the source (or `finance` / `card-deal`), and a description with the sender or source, date, one quoted line and a link back if there is one.
-- Then record the answer: for today's numbered to-dos, run `propose` again with those items and `"decision": "approved"` or `"rejected"`; for P items, `decide --id ... --yes|--no`; for F and D items, note it in that day's state file so a rejected one isn't proposed again unless it changes.
+- Then record the answer: for today's numbered to-dos, run `propose` again with those items and `"decision": "approved"`, `"rejected"` (also for ones not selected) or `"done"`; for P items, `decide --id ... --yes|--no`; for F and D items, note it in that day's state file so a rejected one isn't proposed again unless it changes.
 - C yes: `POST /api/transactions/bulk_categorize` once per category, with exactly the ids shown.
 - unjunk N: `unjunk --ids N` (add `--allow` if he says so).
 - Anything unclear, such as a project name that doesn't exist: ask once.

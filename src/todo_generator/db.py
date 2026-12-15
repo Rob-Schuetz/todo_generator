@@ -52,7 +52,7 @@ CREATE TABLE IF NOT EXISTS items (
     msg_date    TEXT,
     due         TEXT,
     dry_run     INTEGER NOT NULL DEFAULT 0,
-    status      TEXT NOT NULL DEFAULT 'pending',  -- pending | approved | rejected
+    status      TEXT NOT NULL DEFAULT 'pending',  -- pending | approved | rejected | done
     created_at  TEXT NOT NULL,
     decided_at  TEXT
 );
@@ -80,6 +80,19 @@ CREATE TABLE IF NOT EXISTS allowlist (
 CREATE TABLE IF NOT EXISTS applied_actions (
     name       TEXT PRIMARY KEY,
     applied_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS decisions (
+    key          TEXT PRIMARY KEY,       -- kind:slug, stable across days
+    kind         TEXT NOT NULL,          -- todo | finance | card-deal
+    title        TEXT NOT NULL,
+    outcome      TEXT NOT NULL,          -- todoist | done | not_selected
+    detail       TEXT,                   -- what was decided, in a line
+    reopen_when  TEXT,                   -- what would justify showing it again
+    message_id   INTEGER,                -- messages.id it came from, if any
+    message_date TEXT,                   -- newer messages may reopen it
+    brief_date   TEXT NOT NULL,
+    label        TEXT,                   -- its number in that brief: 2, F1, D3
+    decided_at   TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS runs (
     id          INTEGER PRIMARY KEY,
@@ -261,27 +274,72 @@ def pending_items(conn) -> list[dict]:
 
 def recent_titles(conn, limit: int = 80) -> list[str]:
     rows = conn.execute(
-        "SELECT title FROM items WHERE status IN ('pending','approved','rejected') "
+        "SELECT title FROM items WHERE status IN ('pending','approved','rejected','done') "
         "AND created_at >= datetime('now', '-30 days') ORDER BY created_at DESC LIMIT ?", (limit,)
     ).fetchall()
     return [r["title"] for r in rows]
 
 
-def decide(conn, item_id: int, approve: bool) -> bool:
+def set_item_status(conn, item_id: int, status: str) -> bool:
     cur = conn.execute(
         "UPDATE items SET status=?, decided_at=? WHERE id=? AND status='pending'",
-        ("approved" if approve else "rejected", now_iso(), item_id),
+        (status, now_iso(), item_id),
     )
     conn.commit()
     return cur.rowcount == 1
 
 
-def decide_title(conn, title: str, approve: bool) -> bool:
+def decide(conn, item_id: int, approve: bool) -> bool:
+    return set_item_status(conn, item_id, "approved" if approve else "rejected")
+
+
+def decide_title(conn, title: str, status: str) -> bool:
     norm = normalize_title(title)
     for row in conn.execute("SELECT id, title FROM items WHERE status='pending'").fetchall():
         if normalize_title(row["title"]) == norm:
-            return decide(conn, row["id"], approve)
+            return set_item_status(conn, row["id"], status)
     return False
+
+
+# --- decisions (what Rob answered, so it isn't brought up again) -------------
+
+OUTCOMES = ("todoist", "done", "not_selected")
+DECISION_FIELDS = ("key", "kind", "title", "outcome", "detail", "reopen_when", "message_id",
+                   "message_date", "brief_date", "label", "decided_at")
+
+
+def clean_decision(d: dict) -> dict:
+    """Validate one decision and fill in its key and time."""
+    out = {f: d.get(f) for f in DECISION_FIELDS}
+    for f in ("kind", "title", "brief_date"):
+        if not out[f]:
+            raise ValueError(f"decision needs {f}: {d}")
+    if out["outcome"] not in OUTCOMES:
+        raise ValueError(f"outcome must be one of {OUTCOMES}: {d}")
+    out["key"] = out["key"] or f"{out['kind']}:{normalize_title(out['title']).replace(' ', '-')}"
+    out["decided_at"] = out["decided_at"] or now_iso()
+    return out
+
+
+def record_decision(conn, d: dict) -> None:
+    """Insert or update; the latest answer for a key wins."""
+    d = clean_decision(d)
+    cols = ", ".join(DECISION_FIELDS)
+    sets = ", ".join(f"{f}=excluded.{f}" for f in DECISION_FIELDS if f != "key")
+    conn.execute(
+        f"INSERT INTO decisions({cols}) VALUES({', '.join('?' * len(DECISION_FIELDS))}) "
+        f"ON CONFLICT(key) DO UPDATE SET {sets} WHERE excluded.decided_at >= decisions.decided_at",
+        [d[f] for f in DECISION_FIELDS],
+    )
+    conn.commit()
+
+
+def all_decisions(conn) -> list[dict]:
+    try:
+        rows = conn.execute("SELECT * FROM decisions ORDER BY decided_at DESC").fetchall()
+    except sqlite3.OperationalError:     # the collector hasn't created the table yet
+        return []
+    return [dict(r) for r in rows]
 
 
 def stats(conn) -> list[dict]:

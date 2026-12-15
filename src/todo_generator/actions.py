@@ -19,7 +19,7 @@ from . import db
 
 log = logging.getLogger("todo_generator")
 
-TYPES = {"propose", "processed", "decide", "junk_label", "unjunk", "allow"}
+TYPES = {"propose", "processed", "decide", "junk_label", "unjunk", "allow", "record"}
 
 
 def write_action(actions_dir: Path, kind: str, payload: dict) -> Path:
@@ -49,9 +49,21 @@ def _propose(conn, a, settings) -> dict:
         ):
             added += 1
         decision = item.get("decision")       # set when the brief already has the answer
-        if decision in ("approved", "rejected"):
-            db.decide_title(conn, title, decision == "approved")
+        if decision in ("approved", "rejected", "done"):
+            db.decide_title(conn, title, decision)
     return {"added": added}
+
+
+def decisions_with_waiting(conn, actions_dir: Path) -> list[dict]:
+    """Recorded decisions, plus any still waiting for the collector's next run."""
+    out = {d["key"]: d for d in db.all_decisions(conn)}
+    for path in sorted(actions_dir.glob("*-record-*.json")):
+        if db.action_applied(conn, path.name):
+            continue
+        for d in json.loads(path.read_text()).get("decisions", []):
+            if d["key"] not in out or d["decided_at"] >= out[d["key"]]["decided_at"]:
+                out[d["key"]] = d
+    return sorted(out.values(), key=lambda d: d["decided_at"], reverse=True)
 
 
 def _junk_label(conn, a, settings, clients) -> dict:
@@ -123,6 +135,10 @@ def apply_pending(conn, settings, clients) -> list[dict]:
                 r = _junk_label(conn, a, settings, clients)
             elif kind == "unjunk":
                 r = _unjunk(conn, a, settings, clients)
+            elif kind == "record":
+                for d in a.get("decisions", []):
+                    db.record_decision(conn, d)
+                r = {"recorded": len(a.get("decisions", []))}
             elif kind == "allow":
                 db.add_allow(conn, a.get("sender", ""))
                 r = {"allowed": a.get("sender")}

@@ -13,6 +13,8 @@ For the daily brief (read todo.db, never write it; decisions become action files
     processed --ids 12 13 14           messages read, nothing more to do
     label --ids 5 6 --junk | --keep    sort candidates
     decide --id 7 8 --yes | --no
+    record < decisions.json            answers to brief items: todoist, done or not_selected
+    decisions --json                   every recorded answer, so nothing is asked twice
     unjunk --ids 3 [--allow]
     allow --sender news@example.com    (or @example.com)
     render < brief.json                write the dark-mode HTML brief to data/briefs/
@@ -47,7 +49,7 @@ def main(argv=None) -> int:
     i = sub.add_parser("inbox")
     i.add_argument("--threads", type=int, default=40)
     i.add_argument("--json", action="store_true")
-    for name in ("candidates", "pending", "status"):
+    for name in ("candidates", "pending", "status", "decisions"):
         sp = sub.add_parser(name)
         sp.add_argument("--json", action="store_true")
     j = sub.add_parser("junk")
@@ -56,6 +58,8 @@ def main(argv=None) -> int:
 
     pr = sub.add_parser("propose")
     pr.add_argument("--file", help="JSON file; default reads stdin")
+    rc = sub.add_parser("record")
+    rc.add_argument("--file", help="JSON file; default reads stdin")
     pc = sub.add_parser("processed")
     pc.add_argument("--ids", type=int, nargs="+", required=True)
     lb = sub.add_parser("label")
@@ -104,6 +108,12 @@ def main(argv=None) -> int:
             items = items.get("items", [])
         _print({"queued": str(actions.write_action(adir, "propose", {"items": items})), "count": len(items)})
         return 0
+    if args.cmd == "record":
+        raw = open(args.file).read() if args.file else sys.stdin.read()
+        decisions = [db.clean_decision(d) for d in json.loads(raw)]
+        _print({"queued": str(actions.write_action(adir, "record", {"decisions": decisions})),
+                "count": len(decisions)})
+        return 0
     if args.cmd == "processed":
         _print({"queued": str(actions.write_action(adir, "processed", {"ids": args.ids}))})
         return 0
@@ -130,6 +140,8 @@ def main(argv=None) -> int:
         _print(db.candidates(conn))
     elif args.cmd == "pending":
         _print(db.pending_items(conn))
+    elif args.cmd == "decisions":
+        _print(actions.decisions_with_waiting(conn, adir))
     elif args.cmd == "junk":
         by_acct = defaultdict(list)
         for row in db.junk_since(conn, args.hours):

@@ -44,7 +44,9 @@ It starts in dry run (`TODO_DRY_RUN=1`): junk is logged and shown in the brief, 
 
 ## How the brief and the collector talk
 
-The brief runs in a sandbox on the Mac that can read `data/todo.db` but can't reach IMAP or the Messages database. So it never writes the database: its decisions (proposed to-dos, messages read, junk labels, yes/no answers, unjunk) become small JSON files in `data/actions/`, which the collector applies on its next run (the next morning).
+The brief runs in a sandbox on the Mac that can read `data/todo.db` but can't reach IMAP or the Messages database. So it never writes the database: its decisions (proposed to-dos, messages read, junk labels, yes/no answers, items not selected, unjunk) become small JSON files in `data/actions/`, which the collector applies on its next run (the next morning).
+
+Answers to every brief item (to-dos, finance items, card deals) go in the `decisions` table as `todoist`, `done` or `not_selected`. The brief checks it first and leaves out anything answered, unless there is newer communication about it or a material change.
 
 ## Commands
 
@@ -62,6 +64,8 @@ echo '[{"message_id": 12, "title": "Book the campsite", "why": "Sam asked"}]' | 
 PYTHONPATH=src python3 -m todo_generator processed --ids 12 13
 PYTHONPATH=src python3 -m todo_generator label --ids 5 --junk
 PYTHONPATH=src python3 -m todo_generator decide --id 7 --yes
+PYTHONPATH=src python3 -m todo_generator record < decisions.json
+PYTHONPATH=src python3 -m todo_generator decisions --json
 PYTHONPATH=src python3 -m todo_generator unjunk --ids 3 --allow
 PYTHONPATH=src python3 -m todo_generator allow --sender @example.com
 ```

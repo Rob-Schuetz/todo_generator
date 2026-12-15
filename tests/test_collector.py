@@ -270,3 +270,28 @@ def test_render_brief(tmp_path):
     assert "__BRIEF_DATA__" not in html
     assert html.count("</script>") == 2          # the data can't close the script tag
     assert json.loads((tmp_path / "brief-2026-12-15.json").read_text())["todos"][0]["why"] == "tricky"
+
+
+def test_decisions_recorded_and_visible_before_the_next_run(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("TODO_DATA_DIR", str(tmp_path))
+    from todo_generator import cli
+    db.connect(tmp_path / "todo.db").close()
+    f = tmp_path / "d.json"
+    base = {"kind": "card-deal", "title": "Chase World of Hyatt", "brief_date": "2026-12-15"}
+    f.write_text(json.dumps([{**base, "outcome": "not_selected"}]))
+    assert cli.main(["record", "--file", str(f)]) == 0
+    capsys.readouterr()
+    cli.main(["decisions", "--json"])
+    out = json.loads(capsys.readouterr().out)
+    assert [(d["key"], d["outcome"]) for d in out] == [("card-deal:chase-world-of-hyatt", "not_selected")]
+
+    s = make_settings(tmp_path)
+    conn = db.connect(s.db_path)
+    db.add_item(conn, title="Call Sam", why="", source="imessage", source_ref="r1")
+    later = {**base, "outcome": "todoist", "decided_at": "2099-01-01T00:00:00+00:00"}
+    actions.write_action(s.actions_dir, "record", {"decisions": [later]})
+    actions.write_action(s.actions_dir, "propose", {"items": [
+        {"title": "Call Sam", "source_ref": "r1", "decision": "done"}]})
+    actions.apply_pending(conn, s, lambda a: None)
+    assert [d["outcome"] for d in db.all_decisions(conn)] == ["todoist"]     # latest answer wins
+    assert db.pending_items(conn) == [] and "Call Sam" in db.recent_titles(conn)
