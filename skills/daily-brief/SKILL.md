@@ -11,7 +11,7 @@ Post one brief as your reply in this chat. Rob reads it on his phone and answers
 
 - Today's date and weekday are in America/Los_Angeles.
 - The Mac is reached with the device tools (device_bash). If it can't be reached, say so in one line and give only the Todoist section.
-- Spending dashboard API: `http://localhost:9000/api`. Dashboard code: `~/projects/spending_dashboard`.
+- Spending dashboard API: `http://localhost:9000/api` on the Mac. The device shell can't reach the Mac's localhost, so make API calls from the built-in browser: open `http://localhost:9000/kiosk.html` and run `fetch()` calls in the page with the browser's JavaScript tool. If the browser isn't available, read `~/projects/spending_dashboard/data/spending.db` read-only with Python's sqlite3 module for the numbers, skip the sync and item C, and say so in one line. Dashboard code: `~/projects/spending_dashboard`.
 - Collector: `~/projects/todo_generator`. Run its commands from that folder as `.venv/bin/python -m todo_generator <command>`:
   - `pending --json`: proposed to-dos (id, title, why, source, sender, msg_date, due, link, age_days, dry_run)
   - `decide --id ID [ID ...] --yes|--no`
