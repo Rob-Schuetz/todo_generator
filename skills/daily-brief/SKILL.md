@@ -115,6 +115,30 @@ Reply like: yes 1 Home, P1 Errands, F1 Finance; no 2; 3 for Friday Errands; C ye
 Remember to name a Todoist project for each yes (Inbox if you leave it out).
 ```
 
+## HTML version (every day)
+
+After writing the brief, save the same content as a dark-mode page. Build this JSON (every key optional; keep the same numbering as the chat brief) and run `render < brief.json` from the collector folder:
+
+```
+{"day": "YYYY-MM-DD", "date": "Tuesday, December 15",
+ "spending": {"color": "green|yellow|red", "mtd": 4210, "ideal_today": 3900, "pace_pct": 108,
+              "projected": 6050, "budget": 6400, "categories": [{"name": "Dining", "pct": 112}],
+              "to_categorize": 14, "suggested": 11, "note": "..."},
+ "finance": {"items": [{"id": "F1", "title": "...", "detail": "...", "impact": "≈ +$690/yr", "date": "Jan 15", "source": "url"}],
+             "disclaimer": "Analysis, not advice from a licensed advisor."},
+ "todoist": {"top": [{"title": "...", "due": "today"}], "overdue": [...], "upcoming": [...]},
+ "todos": [{"id": "1", "title": "...", "why": "...", "source": "text|gmail|yahoo", "sender": "...",
+            "date": "Dec 13", "due": "Friday", "link": "url", "stale": false}],
+ "todos_left": "38 conversations left for tomorrow.",
+ "deals": [{"id": "D1", "card": "...", "offer": "...", "value": "~$900 first year", "ends": "Jan 8",
+            "eligibility": "Rob eligible (3/24)", "link": "url"}],
+ "junk": {"accounts": [{"name": "Gmail", "count": 11, "top_senders": ["sender (9)"]}], "sorted_now": 6, "dry_run": true},
+ "notes": ["..."],
+ "reply_hint": "yes 1 Home, F1 Finance; no 2; C yes"}
+```
+
+It writes `data/briefs/brief-YYYY-MM-DD.html` and `data/briefs/latest.html`. Then send the day's HTML file into this chat (SendUserFile, if this session has it; otherwise stage it from the Mac first). If sending isn't possible, give the file's path on the Mac in one line. The chat brief stays the main thing: never skip it for the HTML.
+
 ## Applying the reply
 
 - Yes on any item: `add-tasks` in the project Rob named (look it up with `find-projects`; if he named none, use the Inbox and say so), with the title, any date he gave, labels `auto` plus the source (or `finance` / `card-deal`), and a description with the sender or source, date, one quoted line and a link back if there is one.

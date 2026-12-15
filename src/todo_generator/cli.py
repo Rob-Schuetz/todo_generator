@@ -15,6 +15,7 @@ For the daily brief (read todo.db, never write it; decisions become action files
     decide --id 7 8 --yes | --no
     unjunk --ids 3 [--allow]
     allow --sender news@example.com    (or @example.com)
+    render < brief.json                write the dark-mode HTML brief to data/briefs/
 
 Run from the project folder:  python3 -m todo_generator ...  (with PYTHONPATH=src
 when the package isn't installed, as in the brief's sandbox).
@@ -72,6 +73,8 @@ def main(argv=None) -> int:
     u.add_argument("--allow", action="store_true")
     a = sub.add_parser("allow")
     a.add_argument("--sender", required=True)
+    rn = sub.add_parser("render")
+    rn.add_argument("--file", help="JSON file; default reads stdin")
 
     args = p.parse_args(argv)
     settings = load_settings()
@@ -84,6 +87,13 @@ def main(argv=None) -> int:
         print(json.dumps(summary, default=str))
         failed = any(isinstance(v, dict) and "error" in v for v in summary.values())
         return 1 if failed else 0
+
+    if args.cmd == "render":
+        from .render import write_brief
+        raw = open(args.file).read() if args.file else sys.stdin.read()
+        out = write_brief(json.loads(raw), settings.data_dir / "briefs")
+        _print({"html": str(out), "latest": str(out.with_name("latest.html"))})
+        return 0
 
     # --- writes: action files only -----------------------------------------
     adir = settings.actions_dir

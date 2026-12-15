@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Daily brief</title>
+<style>
+  :root {
+    --bg: #0b0e13;
+    --panel: #141921;
+    --panel-2: #1a212b;
+    --line: #252e3a;
+    --text: #e7ecf2;
+    --muted: #8a97a8;
+    --faint: #5d6a7b;
+    --green: #3fb950;
+    --yellow: #e3b341;
+    --red: #f8524c;
+    --blue: #6cb6ff;
+    --violet: #b392f0;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Inter, system-ui, sans-serif;
+    padding: max(20px, env(safe-area-inset-top)) 16px 48px;
+  }
+  main { max-width: 760px; margin: 0 auto; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 4px 2px 18px; }
+  header h1 { font-size: 26px; letter-spacing: -0.02em; margin: 0; font-weight: 700; }
+  header .date { color: var(--muted); font-size: 14px; white-space: nowrap; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 14px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); margin: 0 0 12px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  h2 .count { background: var(--panel-2); border: 1px solid var(--line); color: var(--text); border-radius: 999px; padding: 0 8px; font-size: 11px; letter-spacing: 0; }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .muted { color: var(--muted); }
+  .faint { color: var(--faint); }
+  .small { font-size: 13px; }
+
+  /* spending */
+  .spend { display: grid; grid-template-columns: auto 1fr; gap: 14px 16px; align-items: center; }
+  .dot { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 15px; color: #0b0e13; }
+  .dot.green { background: var(--green); box-shadow: 0 0 24px #3fb95055; }
+  .dot.yellow { background: var(--yellow); box-shadow: 0 0 24px #e3b34155; }
+  .dot.red { background: var(--red); box-shadow: 0 0 24px #f8524c55; }
+  .big { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+  .bar { grid-column: 1 / -1; position: relative; height: 10px; background: var(--panel-2); border-radius: 999px; overflow: visible; }
+  .bar .fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; }
+  .bar .ideal { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text); opacity: 0.7; border-radius: 2px; }
+  .bar-legend { grid-column: 1 / -1; position: relative; height: 16px; font-size: 12px; color: var(--faint); margin-top: -6px; }
+  .bar-legend span { position: absolute; top: 0; white-space: nowrap; }
+  .bar-legend .lo { left: 0; } .bar-legend .hi { right: 0; }
+  .bar-legend .mid { transform: translateX(-50%); color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; grid-column: 1 / -1; }
+  .chip { background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; font-size: 12.5px; }
+  .chip.hot { border-color: #f8524c66; color: #ffb3ae; }
+  .chip.warm { border-color: #e3b34166; color: #f2d58a; }
+
+  /* lists */
+  ol.items, ul.items { list-style: none; margin: 0; padding: 0; }
+  .item { display: grid; grid-template-columns: 38px 1fr; gap: 2px 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .item:first-child { border-top: 0; padding-top: 2px; }
+  .tag { font: 600 12px/22px ui-monospace, "SF Mono", Menlo, monospace; text-align: center; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); height: 24px; align-self: start; color: var(--text); }
+  .tag.f { color: var(--violet); border-color: #b392f044; }
+  .tag.d { color: var(--blue); border-color: #6cb6ff44; }
+  .tag.p { color: var(--muted); }
+  .title { font-weight: 600; }
+  .sub { grid-column: 2; color: var(--muted); font-size: 13px; }
+  .meta { grid-column: 2; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: var(--faint); }
+  .impact { color: var(--green); font-weight: 600; }
+  .stale { color: var(--yellow); }
+
+  /* todoist */
+  .cols { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  @media (min-width: 620px) { .cols { grid-template-columns: 1fr 1fr; } }
+  .task { padding: 6px 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 10px; }
+  .task:first-child { border-top: 0; }
+  .task .due { color: var(--faint); font-size: 12.5px; white-space: nowrap; }
+  .task.overdue .due { color: var(--red); }
+  h3 { font-size: 13px; margin: 0 0 6px; color: var(--muted); font-weight: 600; }
+  .top3 { counter-reset: t; }
+  .top3 .task::before { counter-increment: t; content: counter(t); color: var(--blue); font-weight: 700; margin-right: 8px; }
+  .top3 .task { justify-content: flex-start; }
+  .top3 .task .due { margin-left: auto; }
+
+  /* junk */
+  .junk { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  .acct { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .acct .n { font-size: 20px; font-weight: 700; }
+  .acct ul { margin: 6px 0 0; padding-left: 16px; color: var(--muted); font-size: 12.5px; }
+
+  .reply { background: linear-gradient(180deg, #17202b, #121820); border-color: #2b3a4d; }
+  .reply code { display: block; background: #0b0e13; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: 13px/1.5 ui-monospace, "SF Mono", Menlo, monospace; color: #cfe3ff; white-space: pre-wrap; margin-top: 8px; }
+  .notes li { margin: 4px 0; }
+  .empty { color: var(--faint); font-size: 13.5px; }
+  footer { text-align: center; color: var(--faint); font-size: 12px; margin-top: 18px; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<footer id="foot"></footer>
+
+<script id="brief-data" type="application/json">__BRIEF_DATA__</script>
+<script>
+(function () {
+  var d = JSON.parse(document.getElementById("brief-data").textContent || "{}");
+  var app = document.getElementById("app");
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function money(n) {
+    if (n == null || isNaN(n)) return "";
+    return "$" + Math.round(Number(n)).toLocaleString("en-US");
+  }
+  function link(text, url) {
+    return url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(text) + "</a>" : esc(text);
+  }
+  function section(title, count, body, cls) {
+    var c = count != null ? ' <span class="count">' + count + "</span>" : "";
+    return '<section class="' + (cls || "") + '"><h2>' + esc(title) + c + "</h2>" + body + "</section>";
+  }
+  function empty(msg) { return '<div class="empty">' + esc(msg) + "</div>"; }
+
+  var html = "";
+  html += "<header><h1>Daily brief</h1><div class=\"date\">" + esc(d.date || "") + "</div></header>";
+
+  // Spending
+  var s = d.spending;
+  if (s) {
+    var color = (s.color || "green").toLowerCase();
+    var pace = Number(s.pace_pct || 0);
+    var budget = Number(s.budget || 0);
+    var mtd = Number(s.mtd || 0);
+    var ideal = Number(s.ideal_today || 0);
+    var fillPct = budget ? Math.min(100, (mtd / budget) * 100) : 0;
+    var idealPct = budget ? Math.min(100, (ideal / budget) * 100) : 0;
+    var fillColor = { green: "var(--green)", yellow: "var(--yellow)", red: "var(--red)" }[color] || "var(--green)";
+    var body = '<div class="spend">';
+    body += '<div class="dot ' + esc(color) + '">' + (pace ? Math.round(pace) + "%" : "") + "</div>";
+    body += "<div><div class=\"big\">" + money(mtd) + ' <span class="muted small">spent so far</span></div>';
+    body += '<div class="muted small">' + (ideal ? "Ideal today " + money(ideal) + " · " : "") +
+            (s.projected ? "projected " + money(s.projected) + (budget ? " of " + money(budget) : "") : "") + "</div></div>";
+    if (budget) {
+      body += '<div class="bar"><div class="fill" style="width:' + fillPct.toFixed(1) + "%;background:" + fillColor + '"></div>' +
+              '<div class="ideal" style="left:calc(' + idealPct.toFixed(1) + '% - 1px)" title="Ideal pace today"></div></div>';
+      var midPct = Math.max(12, Math.min(88, idealPct));
+      body += '<div class="bar-legend"><span class="lo">$0</span><span class="mid" style="left:' + midPct.toFixed(1) +
+              '%">ideal pace</span><span class="hi">' + money(budget) + "</span></div>";
+    }
+    var cats = (s.categories || []).map(function (c) {
+      var p = Number(c.pct || 0);
+      return '<span class="chip ' + (p >= 100 ? "hot" : p >= 80 ? "warm" : "") + '">' + esc(c.name) + " " + Math.round(p) + "%</span>";
+    }).join("");
+    if (cats) body += '<div class="chips">' + cats + "</div>";
+    if (s.to_categorize) {
+      body += '<div class="small muted" style="grid-column:1/-1">' + s.to_categorize + " to categorize" +
+              (s.suggested ? ", " + s.suggested + ' with suggestions → <b style="color:var(--text)">C</b>' : "") + "</div>";
+    }
+    if (s.note) body += '<div class="small faint" style="grid-column:1/-1">' + esc(s.note) + "</div>";
+    body += "</div>";
+    html += section("Spending", null, body);
+  }
+
+  // Finance
+  var f = d.finance || {};
+  var fItems = f.items || [];
+  var fb = fItems.length ? '<ol class="items">' + fItems.map(function (it) {
+    return '<li class="item"><span class="tag f">' + esc(it.id) + "</span>" +
+      '<span class="title">' + esc(it.title) + "</span>" +
+      (it.detail ? '<span class="sub">' + esc(it.detail) + "</span>" : "") +
+      '<span class="meta">' + (it.impact ? '<span class="impact">' + esc(it.impact) + "</span>" : "") +
+      (it.date ? "<span>" + esc(it.date) + "</span>" : "") + (it.source ? "<span>" + link("source", it.source) + "</span>" : "") +
+      "</span></li>";
+  }).join("") + "</ol>" : empty(f.empty || "Nothing new today.");
+  if (f.disclaimer) fb += '<div class="faint small" style="margin-top:8px">' + esc(f.disclaimer) + "</div>";
+  html += section("Finance", fItems.length || null, fb);
+
+  // Todoist
+  var t = d.todoist || {};
+  function tasks(list, cls) {
+    if (!list || !list.length) return empty("None");
+    return list.map(function (x) {
+      return '<div class="task ' + (cls || "") + '"><span>' + esc(x.title) + "</span>" +
+             '<span class="due">' + esc(x.due || x.project || "") + "</span></div>";
+    }).join("");
+  }
+  var tb = '<div class="cols"><div class="top3"><h3>Top 3 today</h3>' + tasks(t.top) + "</div>" +
+           "<div><h3>Overdue</h3>" + tasks(t.overdue, "overdue") +
+           '<h3 style="margin-top:12px">Next 3 days</h3>' + tasks(t.upcoming) + "</div></div>";
+  html += section("Today in Todoist", null, tb);
+
+  // To-dos
+  var todos = d.todos || [];
+  var tdb = todos.length ? '<ol class="items">' + todos.map(function (it) {
+    var isP = String(it.id).charAt(0) === "P";
+    return '<li class="item"><span class="tag ' + (isP ? "p" : "") + '">' + esc(it.id) + "</span>" +
+      '<span class="title">' + link(it.title, it.link) + (it.stale ? ' <span class="stale small">· stale</span>' : "") + "</span>" +
+      (it.why ? '<span class="sub">' + esc(it.why) + "</span>" : "") +
+      '<span class="meta">' + [it.source, it.sender, it.date, it.due ? "due " + it.due : ""].filter(Boolean).map(function (m) {
+        return "<span>" + esc(m) + "</span>"; }).join("") + "</span></li>";
+  }).join("") + "</ol>" : empty("No new to-dos.");
+  if (d.todos_left) tdb += '<div class="faint small" style="margin-top:8px">' + esc(d.todos_left) + "</div>";
+  html += section("To-dos from texts & email", todos.length || null, tdb);
+
+  // Card deals
+  var deals = d.deals || [];
+  var db = deals.length ? '<ol class="items">' + deals.map(function (it) {
+    return '<li class="item"><span class="tag d">' + esc(it.id) + "</span>" +
+      '<span class="title">' + link(it.card, it.link) + "</span>" +
+      '<span class="sub">' + esc(it.offer || "") + "</span>" +
+      '<span class="meta">' + (it.value ? '<span class="impact">' + esc(it.value) + "</span>" : "") +
+      (it.ends ? "<span>ends " + esc(it.ends) + "</span>" : "") +
+      (it.eligibility ? "<span>" + esc(it.eligibility) + "</span>" : "") + "</span></li>";
+  }).join("") + "</ol>" : empty("No new or elevated offers today.");
+  html += section("Card sign-up deals", deals.length || null, db);
+
+  // Junk
+  var j = d.junk || {};
+  var accts = j.accounts || [];
+  var jb = accts.length ? '<div class="junk">' + accts.map(function (a) {
+    return '<div class="acct"><div class="muted small">' + esc(a.name) + '</div><div class="n">' + (a.count || 0) + "</div>" +
+      ((a.top_senders || []).length ? "<ul>" + a.top_senders.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "") +
+      "</div>";
+  }).join("") + "</div>" : empty("Nothing filed.");
+  var jn = [];
+  if (j.sorted_now) jn.push(j.sorted_now + " more sorted as junk this morning");
+  if (j.dry_run) jn.push("dry run: logged, not moved yet");
+  if (jn.length) jb += '<div class="faint small" style="margin-top:8px">' + esc(jn.join(" · ")) + "</div>";
+  html += section("Junk filed", null, jb);
+
+  // Notes
+  if ((d.notes || []).length) {
+    html += section("Notes", null, '<ul class="notes small muted">' + d.notes.map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("") + "</ul>");
+  }
+
+  // Reply
+  html += section("Reply in Claude", null,
+    '<div class="small muted">Name a Todoist project for each yes (Inbox if you leave it out).</div>' +
+    "<code>" + esc(d.reply_hint || "yes 1 Home, F1 Finance; no 2; C yes; unjunk 5") + "</code>", "reply");
+
+  app.innerHTML = html;
+  document.getElementById("foot").textContent = d.generated_at ? "Generated " + d.generated_at : "";
+  if (d.date) document.title = "Daily brief · " + d.date;
+})();
+</script>
+</body>
+</html>

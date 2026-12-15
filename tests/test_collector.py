@@ -259,3 +259,14 @@ def test_cli_reads_and_writes_actions(tmp_path, monkeypatch, capsys):
     assert cli.main(["inbox", "--json"]) == 0
     inbox = json.loads(capsys.readouterr().out)
     assert inbox["threads"] == [] and inbox["already_proposed"] == ["Renew passport"]
+
+
+def test_render_brief(tmp_path):
+    from todo_generator.render import write_brief
+    out = write_brief({"day": "2026-12-15", "date": "Tuesday", "todos": [
+        {"id": "1", "title": "</script><b>x</b>", "why": "tricky"}]}, tmp_path)
+    html = out.read_text()
+    assert out.name == "brief-2026-12-15.html" and (tmp_path / "latest.html").exists()
+    assert "__BRIEF_DATA__" not in html
+    assert html.count("</script>") == 2          # the data can't close the script tag
+    assert json.loads((tmp_path / "brief-2026-12-15.json").read_text())["todos"][0]["why"] == "tricky"
