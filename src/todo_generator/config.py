@@ -48,11 +48,8 @@ class MailAccount:
 @dataclass
 class Settings:
     data_dir: Path
-    anthropic_api_key: str
-    model: str
     dry_run: bool
     backfill_days: int
-    min_confidence: float
     junk_folder: str
     partner_name: str
     owner_name: str
@@ -65,6 +62,12 @@ class Settings:
     @property
     def db_path(self) -> Path:
         return self.data_dir / "todo.db"
+
+    @property
+    def actions_dir(self) -> Path:
+        d = self.data_dir / "actions"
+        d.mkdir(parents=True, exist_ok=True)
+        return d
 
 
 def load_settings(env_file: Path | None = None) -> Settings:
@@ -86,11 +89,8 @@ def load_settings(env_file: Path | None = None) -> Settings:
     )
     s = Settings(
         data_dir=data_dir,
-        anthropic_api_key=os.environ.get("ANTHROPIC_API_KEY", ""),
-        model=os.environ.get("TODO_MODEL", "claude-opus-5-5"),
         dry_run=_bool("TODO_DRY_RUN", True),
         backfill_days=int(os.environ.get("TODO_BACKFILL_DAYS", "14")),
-        min_confidence=float(os.environ.get("TODO_MIN_CONFIDENCE", "0.7")),
         junk_folder=os.environ.get("JUNK_FOLDER", "Auto-Junk"),
         partner_name=os.environ.get("PARTNER_NAME", "Liv"),
         owner_name=os.environ.get("OWNER_NAME", "Rob"),

@@ -258,6 +258,17 @@ class MailClient:
         else:
             self.imap.expunge()
 
+    def move_message_ids(self, message_ids: list[str], dest: str) -> int:
+        """Find messages in INBOX by Message-ID, mark read and move them to `dest`."""
+        self.ensure_folder(dest)
+        self.select("INBOX")
+        uids = []
+        for mid in message_ids:
+            if mid:
+                uids += self.uid_search("HEADER", "Message-ID", f'"{mid}"')
+        self.move(uids, dest, mark_read=True)
+        return len(uids)
+
     def restore(self, message_ids: list[str], junk_folder: str) -> int:
         """Move messages (by Message-ID) from the junk folder back to INBOX."""
         self.select(junk_folder)

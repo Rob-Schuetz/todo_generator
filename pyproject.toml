@@ -7,10 +7,8 @@ name = "todo_generator"
 version = "0.1.0"
 description = "Collects texts, Gmail and Yahoo mail on a Mac, files junk mail away, and queues proposed to-dos for a daily Claude brief."
 readme = "README.md"
-requires-python = ">=3.11"
-dependencies = [
-    "anthropic>=0.40",
-]
+requires-python = ">=3.10"
+dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]

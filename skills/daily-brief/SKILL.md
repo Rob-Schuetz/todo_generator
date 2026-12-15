@@ -1,24 +1,29 @@
 ---
 name: daily-brief
-description: Run the user's daily morning brief: spending pace color, finance update, Todoist day, proposed to-dos, junk-mail report and credit card sign-up deals; then apply their yes/no replies.
+description: Run the user's daily morning brief: spending pace color, finance update, Todoist day, to-dos found in new texts and email, junk-mail sorting and report, and credit card sign-up deals; then apply their yes/no replies.
 ---
 
 # Daily brief
 
-Post one brief as your reply in this chat. Rob reads it on his phone and answers here. Change nothing before he answers, except the transaction sync in step 1 (junk mail is filed by the collector on its own; you only report it).
+Post one brief as your reply in this chat. Rob reads it on his phone and answers here. Change nothing before he answers, except the transaction sync in step 1 and sorting borderline junk in step 5.
 
 ## Each run
 
 - Today's date and weekday are in America/Los_Angeles.
 - The Mac is reached with the device tools (device_bash). If it can't be reached, say so in one line and give only the Todoist section.
 - Spending dashboard API: `http://localhost:9000/api` on the Mac. The device shell can't reach the Mac's localhost, so make API calls from the built-in browser: open `http://localhost:9000/kiosk.html` and run `fetch()` calls in the page with the browser's JavaScript tool. If the browser isn't available, read `~/projects/spending_dashboard/data/spending.db` read-only with Python's sqlite3 module for the numbers, skip the sync and item C, and say so in one line. Dashboard code: `~/projects/spending_dashboard`.
-- Collector: `~/projects/todo_generator`. Run its commands from that folder as `.venv/bin/python -m todo_generator <command>`:
-  - `pending --json`: proposed to-dos (id, title, why, source, sender, msg_date, due, link, age_days, dry_run)
-  - `decide --id ID [ID ...] --yes|--no`
-  - `junk --json`: mail filed to the Auto-Junk folder in the last 24 hours, per account (ids, senders, subjects)
-  - `unjunk --ids ID [ID ...] [--allow]`: move back to the inbox (and never junk that sender again)
-  - `allow --sender ADDRESS_OR_@DOMAIN`
-  - `status --json`: last successful run
+- Collector: `~/projects/todo_generator`. A script on the Mac (launchd, every 30 minutes) reads new texts and mail into `data/todo.db` and files obvious junk by rules. It makes no LLM calls: you do the reading. In the device shell the folder is under `$HOME/mnt/` (`ls $HOME/mnt/` shows where); run its commands from there as `PYTHONPATH=src python3 -m todo_generator <command>`:
+  - `status --json`: last successful run, message counts, dry run or not
+  - `inbox --json [--threads 40]`: new messages grouped by conversation, each with its `id`, plus earlier `context` and `already_proposed` titles
+  - `candidates --json`: bulk mail from unknown senders the rules couldn't sort
+  - `pending --json`: to-dos proposed on earlier days and not yet answered
+  - `junk --json`: mail filed to the Auto-Junk folder in the last 24 hours
+  - `propose < items.json`: queue to-dos; each item `{"message_id", "title", "why", "due", "decision"?}`
+  - `processed --ids ...`: messages you've read
+  - `label --ids ... --junk|--keep`: sort candidates
+  - `decide --id ... --yes|--no`: answer earlier proposals
+  - `unjunk --ids ... [--allow]`, `allow --sender ADDRESS_OR_@DOMAIN`
+  These commands never touch the database or mail: the write commands leave a file in `data/actions/` that the collector applies within 30 minutes.
   If the folder doesn't exist yet, skip sections 4 and 5 without comment. If the last successful run is more than 2 hours old, say so in one line.
 - Keep state between days in `~/projects/todo_generator/data/briefs/` (create it if missing): `finance-YYYY-MM-DD.md` and `card_offers.json`.
 - Todoist is read and written only with the Todoist connector.
@@ -51,13 +56,27 @@ Run the personal-finance-advisor skill (records via finance-dashboard-records an
 
 Overdue, due today and due in the next 3 days. Pick the top 3 for today by priority, then due time. Read only.
 
-## 4. Proposed to-dos
+## 4. To-dos from texts and email
 
-From `pending --json`, numbered 1, 2, 3...: the title, then a short line with why, the source, the sender and the date. Mark items 7+ days old as stale; the day after showing a stale item, run `decide --no` on it. Label dry-run items "(dry run)": they can't be approved yet. Never show a task for Liv.
+1. Run `inbox --json`. Read every conversation: `context` is earlier messages for background, `new` is what arrived since the last brief.
+2. List only what **Rob** needs to do. Liv is his wife, and the point is to take things off her plate:
+   - Never list a task for Liv or anyone else.
+   - When a conversation shows something Liv would otherwise have to handle for the household (a form, a bill, a booking, a reply someone is waiting on), list it as Rob's task.
+   - Only concrete actions with a clear next step. Leave out vague plans ("we should get dinner sometime"), pleasantries, pure information, anything a later message shows is done, and anything in `already_proposed`.
+   - Automated mail (receipts, statements, notices) counts only with a real deadline or action: a bill due, an appointment to confirm, a form to return.
+   - Title: verb first, under 80 characters. Why: one short line pointing at the message. Due: plain words or null.
+3. Run `propose` with those items (each with the `message_id` it came from), then `processed --ids` with every new message id you read, whether or not it produced a to-do.
+4. If `counts.new` showed more than you read, run `inbox` again and repeat, up to about 150 conversations. If more remain, say how many are left for tomorrow.
 
-## 5. Junk mail (report only)
+In the brief, number today's finds 1, 2, 3... with the title and a short line: why, source, sender, date. Then list earlier unanswered proposals from `pending --json` as **P1**, **P2**... (their `id` is what `decide` takes). Mark pending items 7+ days old as stale; the day after showing a stale item, `decide --no` it.
 
-From `junk --json`: the count per account and the top 5 senders, with ids. The collector already marked these read and moved them to Auto-Junk. Rob can reply "unjunk 3" (optionally "and allow") to bring one back.
+## 5. Junk mail
+
+1. Run `candidates --json` and sort each one:
+   - **junk:** marketing, promotions, sales, newsletters, digests, social-network notifications, cold outreach, surveys.
+   - **keep:** receipts and order or shipping updates; bank, card, brokerage, payroll and tax mail; bills and payment notices; security alerts and sign-in codes; appointments, reservations and travel; school, daycare, medical and government mail; anything from a real person; anything with a deadline or money that matters to Rob. When unsure, keep.
+   Run `label --ids ... --junk` and `label --ids ... --keep`. Look at kept ones for to-dos too (step 4's rules), and include their ids in `processed`. The collector moves the junk on its next run and files that sender automatically from then on.
+2. Run `junk --json` and report the count per account and the top 5 senders, with ids, plus how many you just sorted as junk. If `dry_run` is true, say junk is only being logged, not moved, this week. Rob can reply "unjunk 3" (optionally "and allow") to bring one back.
 
 ## 6. Credit card sign-up deals (every day)
 
@@ -83,22 +102,23 @@ F1. ~$18k above your 6-month reserve; T-bills/HYSA at ~X% ≈ $Y/yr more (source
 
 Today: 1) ... 2) ... 3) ...   Overdue: ...
 
-Proposed:
+To-dos:
 1. Send daycare enrollment form (text from ..., Dec 13)
+P1. Renew parking permit (email from SFMTA, Dec 9)
 
 Card deals:
 D1. ... 80k points after $4k in 3 months, ~$X first-year value, ends Jan 8 (link)
 
-Junk filed overnight: Gmail 23, Yahoo 41 (top: ...)
+Junk filed: Gmail 23 (top: ...), 6 more sorted just now
 
-Reply like: yes 1 Home, F1 Finance; no 2; 3 for Friday Errands; C yes; unjunk 5
+Reply like: yes 1 Home, P1 Errands, F1 Finance; no 2; 3 for Friday Errands; C yes; unjunk 5
 Remember to name a Todoist project for each yes (Inbox if you leave it out).
 ```
 
 ## Applying the reply
 
-- Numbered to-do, F or D item, yes: `add-tasks` in the project Rob named (look it up with `find-projects`; if he named none, use the Inbox and say so), with the title, any date he gave, labels `auto` plus the source (or `finance` / `card-deal`), and a description with the sender or source, date, one quoted line and a link back if there is one. For numbered to-dos, then run `decide --yes`.
-- No: `decide --no` for numbered to-dos; for F and D items, note the rejection in that day's state file so it isn't proposed again unless it changes.
+- Yes on any item: `add-tasks` in the project Rob named (look it up with `find-projects`; if he named none, use the Inbox and say so), with the title, any date he gave, labels `auto` plus the source (or `finance` / `card-deal`), and a description with the sender or source, date, one quoted line and a link back if there is one.
+- Then record the answer: for today's numbered to-dos, run `propose` again with those items and `"decision": "approved"` or `"rejected"`; for P items, `decide --id ... --yes|--no`; for F and D items, note it in that day's state file so a rejected one isn't proposed again unless it changes.
 - C yes: `POST /api/transactions/bulk_categorize` once per category, with exactly the ids shown.
 - unjunk N: `unjunk --ids N` (add `--allow` if he says so).
 - Anything unclear, such as a project name that doesn't exist: ask once.

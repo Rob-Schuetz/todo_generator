@@ -7,6 +7,10 @@ LABEL="com.robschuetz.todo-generator"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 
 # 1. A dedicated venv, so Full Disk Access goes to this one interpreter only
+if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))'; then
+  echo "Needs Python 3.10 or newer (python3 is $(python3 --version)). Try: brew install python" >&2
+  exit 1
+fi
 if [ ! -x .venv/bin/python ]; then
   python3 -m venv .venv
 fi
@@ -39,6 +43,6 @@ Texts need Full Disk Access for this interpreter:
   then press Cmd-Shift-G and paste:  $REAL_PY
 
 Check a run by hand:   .venv/bin/python -m todo_generator run --verbose
-It starts in dry run (TODO_DRY_RUN=1): junk is logged, not moved.
+It starts in dry run (TODO_DRY_RUN=1): junk is logged and shown in the brief, not moved.
 Set TODO_DRY_RUN=0 in .env when the daily brief looks right.
 MSG
