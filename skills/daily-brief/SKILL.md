@@ -12,7 +12,7 @@ Post one brief as your reply in this chat. Rob reads it on his phone and answers
 - Today's date and weekday are in America/Los_Angeles.
 - The Mac is reached with the device tools (device_bash). If it can't be reached, say so in one line and give only the Todoist section.
 - Spending dashboard API: `http://localhost:9000/api` on the Mac. The device shell can't reach the Mac's localhost, so make API calls from the built-in browser: open `http://localhost:9000/kiosk.html` and run `fetch()` calls in the page with the browser's JavaScript tool. If the browser isn't available, read `~/projects/spending_dashboard/data/spending.db` read-only with Python's sqlite3 module for the numbers, skip the sync and item C, and say so in one line. Dashboard code: `~/projects/spending_dashboard`.
-- Collector: `~/projects/todo_generator`. A script on the Mac (launchd, every 30 minutes) reads new texts and mail into `data/todo.db` and files obvious junk by rules. It makes no LLM calls: you do the reading. In the device shell the folder is under `$HOME/mnt/` (`ls $HOME/mnt/` shows where); run its commands from there as `PYTHONPATH=src python3 -m todo_generator <command>`:
+- Collector: `~/projects/todo_generator`. A script on the Mac (launchd, daily at 6:30 AM, just before this brief) reads new texts and mail into `data/todo.db` and files obvious junk by rules. It makes no LLM calls: you do the reading. In the device shell the folder is under `$HOME/mnt/` (`ls $HOME/mnt/` shows where); run its commands from there as `PYTHONPATH=src python3 -m todo_generator <command>`:
   - `status --json`: last successful run, message counts, dry run or not
   - `inbox --json [--threads 40]`: new messages grouped by conversation, each with its `id`, plus earlier `context` and `already_proposed` titles
   - `candidates --json`: bulk mail from unknown senders the rules couldn't sort
@@ -23,8 +23,8 @@ Post one brief as your reply in this chat. Rob reads it on his phone and answers
   - `label --ids ... --junk|--keep`: sort candidates
   - `decide --id ... --yes|--no`: answer earlier proposals
   - `unjunk --ids ... [--allow]`, `allow --sender ADDRESS_OR_@DOMAIN`
-  These commands never touch the database or mail: the write commands leave a file in `data/actions/` that the collector applies within 30 minutes.
-  If the folder doesn't exist yet, skip sections 4 and 5 without comment. If the last successful run is more than 2 hours old, say so in one line.
+  These commands never touch the database or mail: the write commands leave a file in `data/actions/` that the collector applies on its next run, the next morning.
+  If the folder doesn't exist yet, skip sections 4 and 5 without comment. If the last successful run is more than 26 hours old, say so in one line.
 - Keep state between days in `~/projects/todo_generator/data/briefs/` (create it if missing): `finance-YYYY-MM-DD.md` and `card_offers.json`.
 - Todoist is read and written only with the Todoist connector.
 
@@ -75,7 +75,7 @@ In the brief, number today's finds 1, 2, 3... with the title and a short line: w
 1. Run `candidates --json` and sort each one:
    - **junk:** marketing, promotions, sales, newsletters, digests, social-network notifications, cold outreach, surveys.
    - **keep:** receipts and order or shipping updates; bank, card, brokerage, payroll and tax mail; bills and payment notices; security alerts and sign-in codes; appointments, reservations and travel; school, daycare, medical and government mail; anything from a real person; anything with a deadline or money that matters to Rob. When unsure, keep.
-   Run `label --ids ... --junk` and `label --ids ... --keep`. Look at kept ones for to-dos too (step 4's rules), and include their ids in `processed`. The collector moves the junk on its next run and files that sender automatically from then on.
+   Run `label --ids ... --junk` and `label --ids ... --keep`. Look at kept ones for to-dos too (step 4's rules), and include their ids in `processed`. The collector moves the junk on its next run (tomorrow morning) and files that sender automatically from then on.
 2. Run `junk --json` and report the count per account and the top 5 senders, with ids, plus how many you just sorted as junk. If `dry_run` is true, say junk is only being logged, not moved, this week. Rob can reply "unjunk 3" (optionally "and allow") to bring one back.
 
 ## 6. Credit card sign-up deals (every day)

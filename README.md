@@ -1,6 +1,6 @@
 # todo_generator
 
-Reads new texts, Gmail and Yahoo mail on the Mac every 30 minutes into a local database, and files obvious junk (marked read, moved to an `Auto-Junk` folder) by rules. It makes no LLM calls, so it needs no API key. Every morning a Claude scheduled task runs the `daily-brief` skill on Rob's Claude plan. The brief reads what was collected, finds the to-dos, sorts the borderline junk, and posts:
+Reads new texts, Gmail and Yahoo mail on the Mac once a day (6:30 AM, just before the brief) into a local database, and files obvious junk (marked read, moved to an `Auto-Junk` folder) by rules. It makes no LLM calls, so it needs no API key. Every morning a Claude scheduled task runs the `daily-brief` skill on Rob's Claude plan. The brief reads what was collected, finds the to-dos, sorts the borderline junk, and posts:
 
 - spending pace color from the spending dashboard (green at or under pace, yellow above, red more than 20% above)
 - a finance update from the personal-finance-advisor skill (full review on Mondays)
@@ -23,7 +23,7 @@ src/todo_generator/
   actions.py          the brief's decisions, as files in data/actions/
   db.py               data/todo.db: messages, proposals, junk log, decisions
 skills/daily-brief/   the skill the scheduled task runs
-launchd/              agent template (every 30 minutes)
+launchd/              agent template (daily at 6:30 AM)
 scripts/install.sh    one-time setup
 config/               cards.example.json for the card-deal check
 tests/                pytest, with fake Messages database, IMAP and LLM
@@ -44,12 +44,12 @@ It starts in dry run (`TODO_DRY_RUN=1`): junk is logged and shown in the brief, 
 
 ## How the brief and the collector talk
 
-The brief runs in a sandbox on the Mac that can read `data/todo.db` but can't reach IMAP or the Messages database. So it never writes the database: its decisions (proposed to-dos, messages read, junk labels, yes/no answers, unjunk) become small JSON files in `data/actions/`, which the collector applies on its next run.
+The brief runs in a sandbox on the Mac that can read `data/todo.db` but can't reach IMAP or the Messages database. So it never writes the database: its decisions (proposed to-dos, messages read, junk labels, yes/no answers, unjunk) become small JSON files in `data/actions/`, which the collector applies on its next run (the next morning).
 
 ## Commands
 
 ```
-# on the Mac (launchd runs this every 30 minutes)
+# on the Mac (launchd runs this daily at 6:30 AM)
 .venv/bin/python -m todo_generator run --verbose
 
 # what the brief uses (any Python 3.10+, no install needed)

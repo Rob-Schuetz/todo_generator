@@ -1,4 +1,4 @@
-"""One collector run on the Mac (launchd, every 30 minutes). No LLM calls.
+"""One collector run on the Mac (launchd, daily at 6:30 AM). No LLM calls.
 
 1. Apply decisions the daily brief left in data/actions/.
 2. Read new texts and mail into todo.db for the next brief.

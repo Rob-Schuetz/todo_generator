@@ -27,7 +27,7 @@ if [ ! -f .env ]; then
   exit 0
 fi
 
-# 3. launchd agent (every 30 minutes)
+# 3. launchd agent (daily at 6:30 AM)
 mkdir -p "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
 sed -e "s#__PYTHON__#$PY#g" -e "s#__PROJECT__#$PROJECT#g" -e "s#__HOME__#$HOME#g" \
   launchd/$LABEL.plist.template > "$PLIST"
@@ -36,7 +36,7 @@ launchctl bootstrap "gui/$(id -u)" "$PLIST"
 
 cat <<MSG
 
-Installed. Runs every 30 minutes; log: ~/Library/Logs/todo_generator.log
+Installed. Runs daily at 6:30 AM, before the 6:45 brief; log: ~/Library/Logs/todo_generator.log
 
 Texts need Full Disk Access for this interpreter:
   System Settings > Privacy & Security > Full Disk Access > +

@@ -3,7 +3,7 @@
 The brief runs in a sandbox that can read todo.db but can't reach IMAP or the
 Messages database, so it never writes the database or touches mail itself.
 It drops a file in data/actions/; the collector applies it on its next run
-(every 30 minutes) and records it so it's applied once.
+(daily at 6:30 AM) and records it so it's applied once.
 """
 from __future__ import annotations
 
