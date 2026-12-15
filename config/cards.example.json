@@ -1,0 +1,6 @@
+{
+  "_note": "Copy to config/cards.json (gitignored) and keep it current. The daily brief uses it to check bonus eligibility (Chase 5/24, Amex once-per-lifetime, 24-48 month rules).",
+  "cards": [
+    {"holder": "Rob", "issuer": "Example Bank", "card": "Example Airline Card", "opened": "2026-06-01", "bonus_received": "2026-09-01", "closed": null}
+  ]
+}
